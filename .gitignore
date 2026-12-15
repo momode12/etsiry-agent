@@ -6,3 +6,9 @@ __pycache__/
 data/*.json
 data/*.jsonl
 data/*.dblogs/
+
+.env
+data/
+logs/
+venv/
+__pycache__/
