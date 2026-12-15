@@ -42,7 +42,7 @@ def db_schema() -> str:
 @mcp.tool()
 def query_db(sql: str, params: Optional[list] = None) -> str:
     """Exécute une requête SELECT en lecture seule sur la base d'entreprise
-    (tables employes et commandes). Utiliser des '?' et la liste params pour
+    (tables : employes(id, nom, departement, poste, date_embauche) ; commandes(id, client, plan, nb_utilisateurs, date_commande), une ligne = une commande, nb_utilisateurs = nombre de licences). Utiliser des '?' et la liste params pour
     les valeurs. Exemple : SELECT COUNT(*) FROM employes WHERE departement = ?
     avec params ['IT']. Les tarifs des plans ne sont PAS dans la base."""
     return run_select(sql, params)
