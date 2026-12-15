@@ -24,3 +24,7 @@ def get_client() -> OpenAI:
         base_url=f"https://api.cloudflare.com/client/v4/accounts/{os.environ['CF_ACCOUNT_ID']}/ai/v1",
     )
 DB_PATH = DATA_DIR / "company.db"
+
+LOG_PATH = ROOT / "logs" / "routing.jsonl"
+MAX_ITERATIONS = 6      # garde-fou contre les boucles d'appels d'outils
+TOOL_TIMEOUT = 20.0     # secondes par appel d'outil

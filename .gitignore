@@ -5,4 +5,4 @@ __pycache__/
 .pytest_cache/
 data/*.json
 data/*.jsonl
-data/*.db
+data/*.dblogs/
