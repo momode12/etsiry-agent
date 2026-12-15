@@ -23,3 +23,4 @@ def get_client() -> OpenAI:
         api_key=os.environ["CF_API_TOKEN"],
         base_url=f"https://api.cloudflare.com/client/v4/accounts/{os.environ['CF_ACCOUNT_ID']}/ai/v1",
     )
+DB_PATH = DATA_DIR / "company.db"
