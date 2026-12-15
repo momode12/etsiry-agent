@@ -11,13 +11,14 @@ h11==0.16.0
 httpcore==1.0.9
 httpcore2==2.14.0
 httpx==0.29.0
+httpx-sse==0.4.3
 httpx2==2.14.0
 idna==3.22
 iniconfig==2.3.1
 jiter==0.18.0
 jsonschema==4.26.0
 jsonschema-specifications==2025.9.1
-mcp==2.3.0
+mcp==1.30.0
 mcp-types==2.3.0
 numpy==2.2.6
 openai==3.69.1
@@ -26,6 +27,7 @@ packaging==26.4
 pluggy==1.7.0
 pycparser==3.11
 pydantic==2.14.4
+pydantic-settings==2.15.0
 pydantic_core==2.50.5
 Pygments==2.21.0
 PyJWT==2.15.1
