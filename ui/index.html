@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f7fc">
+  <meta name="description" content="Assistant e-Tsiry pour les documents et outils internes de Vahatra Solutions.">
+  <title>e-Tsiry — Assistant</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">e</div>
+        <div>
+          <p class="eyebrow">VAHATRA SOLUTIONS</p>
+          <h1>e-Tsiry <span>Assistant</span></h1>
+          <p class="sub">Documents internes et outils intelligents</p>
+        </div>
+      </div>
+      <button id="reset" type="button" class="ghost">
+        <span aria-hidden="true">＋</span> Nouvelle conversation
+      </button>
+    </header>
+
+    <main id="messages" aria-live="polite" aria-label="Conversation"></main>
+
+    <div id="suggestions" class="suggestions"></div>
+
+    <form id="form" autocomplete="off">
+      <div class="composer">
+        <textarea id="input" rows="1" maxlength="1000" placeholder="Écrivez votre question..." aria-label="Votre question"></textarea>
+        <button id="send" type="submit">
+          <span>Envoyer</span><span class="send-icon" aria-hidden="true">↑</span>
+        </button>
+      </div>
+      <p class="hint">Entrée pour envoyer · Maj + Entrée pour aller à la ligne</p>
+    </form>
+  </div>
+  <script src="/script.js" defer></script>
+</body>
+</html>
