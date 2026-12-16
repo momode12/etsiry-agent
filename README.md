@@ -8,14 +8,15 @@ Assistant interne fictif pour **Vahatra Solutions**. Il répond à des questions
 
 ## 1. Lancement
 
-Prérequis : Python 3.10, un compte Cloudflare avec Workers AI.
+Prérequis : Python 3.10 et un compte Cloudflare avec Workers AI.
 
 ```bash
 python -m venv venv
 source venv/Scripts/activate          # Windows (Git Bash) ; Linux/macOS : source venv/bin/activate
 pip install -r requirements.txt
-cp .env.example .env                  # puis renseigner CF_API_TOKEN et CF_ACCOUNT_ID
-python scripts/build_index.py         # construit l'index RAG (data/index.json)
+cp .env.example .env                  # uniquement si .env n'existe pas déjà
+                                      # renseigner CF_API_TOKEN et CF_ACCOUNT_ID dans .env
+python scripts/build_index.py         # construit/reconstruit l'index RAG
 python scripts/seed_db.py             # crée la base SQLite (data/company.db)
 python scripts/chat.py                # discussion interactive
 python scripts/chat.py "Combien de jours de congés par an ?"   # question unique
@@ -26,11 +27,13 @@ Variables d'environnement :
 
 | Variable | Rôle | Défaut |
 |---|---|---|
-| `CF_API_TOKEN` | Jeton API Cloudflare (obligatoire) | - |
-| `CF_ACCOUNT_ID` | Identifiant de compte Cloudflare (obligatoire) | - |
+| `CF_API_TOKEN` | Jeton API Cloudflare Workers AI (obligatoire) | - |
+| `CF_ACCOUNT_ID` | Identifiant du compte Cloudflare (obligatoire) | - |
 | `LLM_MODEL` | Modèle de génération | `@cf/meta/llama-3.3-70b-instruct-fp8-fast` |
 | `EMBED_MODEL` | Modèle d'embeddings | `@cf/baai/bge-m3` |
 | `SIMILARITY_THRESHOLD` | Seuil de similarité du retriever | `0.50` |
+
+Créez un jeton avec accès à Workers AI dans le tableau de bord Cloudflare et récupérez l'identifiant du compte. Ajoutez-les à `.env`. Le quota gratuit de Workers AI est de 10 000 Neurons par jour et se renouvelle à 00:00 UTC (03:00 à Madagascar). Consultez la [tarification Workers AI](https://developers.cloudflare.com/workers-ai/platform/pricing/) pour les limites à jour.
 
 ### Lancer le serveur MCP seul (indépendamment de l'agent)
 
@@ -87,7 +90,7 @@ reports/           eval_report.md (dernier rapport d'évaluation)
 Découpage **par section Markdown (`##`)**, avec découpe supplémentaire par lignes (800 caractères maximum, 100 de recouvrement) uniquement si une section est plus longue. Le titre du document et celui de la section sont répétés en tête de chaque chunk. Raison : les documents sont courts et structurés ; une section forme une unité de sens (par exemple « Report » dans la politique de congés), et un découpage à taille fixe la couperait. Répéter le titre garde le contexte quand un chunk est lu seul. Résultat : 27 chunks pour 10 documents. Limite : un document sans titres serait traité comme une seule section, découpée seulement par la taille.
 
 ### Embeddings
-`@cf/baai/bge-m3` via Cloudflare Workers AI : modèle multilingue (le corpus et les questions sont en français), 1024 dimensions, sans infrastructure locale (le poste de développement a 8 Go de RAM et pas de GPU). Les vecteurs sont normalisés, donc le produit scalaire est égal à la similarité cosinus.
+`@cf/baai/bge-m3` via Cloudflare Workers AI : modèle multilingue adapté au corpus français, 1024 dimensions. Les vecteurs sont normalisés, donc le produit scalaire est égal à la similarité cosinus.
 
 ### Stockage vectoriel
 Un fichier `data/index.json` (chunks + vecteurs) et une recherche exacte avec numpy. Raisons : 27 chunks de 1024 valeurs représentent environ 110 Ko ; la recherche exacte est instantanée à cette échelle ; aucune dépendance lourde, aucun serveur, et le correcteur reconstruit l'index avec une commande. Le cache est invalidé par un hash du contenu du corpus et du nom du modèle : sans changement, aucun appel d'embeddings n'est refait. **Limites** : au-delà de quelques dizaines de milliers de chunks, la recherche exhaustive devient lente, et il n'y a ni filtrage par métadonnées, ni accès concurrent. La suite logique est pgvector ou Qdrant ; seul `src/rag/index.py` serait à modifier (l'interface `search` / `retrieve` reste identique).
@@ -96,7 +99,7 @@ Un fichier `data/index.json` (chunks + vecteurs) et une recherche exacte avec nu
 Top-4 par similarité cosinus, puis **filtre par seuil à 0,50**. Si aucun chunk ne passe, l'outil renvoie « aucun passage pertinent » et le modèle doit répondre qu'il ne sait pas. Le seuil a été calibré avec `scripts/test_rag.py` sur 8 questions : meilleurs scores de **0,605 à 0,707** pour les 5 questions présentes dans le corpus, de **0,256 à 0,435** pour les 3 questions hors corpus. 0,50 est situé dans l'écart entre les deux. **Limite** : 8 questions sont un échantillon petit ; une question interne proche du corpus mais sans réponse peut dépasser le seuil. C'est pourquoi la consigne « répondre je ne sais pas si les extraits ne contiennent pas la réponse » du prompt sert de deuxième barrière.
 
 ### Modèle de génération
-Llama 3.3 70B (fp8) sur Cloudflare, via l'API compatible OpenAI, avec function calling natif et température 0,1. Choix guidé par la disponibilité d'un palier gratuit et par la validation du tool calling en amont du projet.
+Llama 3.3 70B (fp8) sur Cloudflare, via l'API compatible OpenAI, avec function calling natif et température 0,1.
 
 ### Serveur MCP (SDK `mcp` 1.30.0, FastMCP, transport stdio)
 | Domaine | Outil | Protections |
@@ -120,7 +123,7 @@ Maximum de 6 itérations ; détection des appels d'outil identiques répétés ;
 
 ## 4. Évaluation
 
-`python scripts/eval.py` pose 10 questions à l'agent et vérifie la route, les outils appelés et le contenu de la réponse (mots-clés). Catégories : 2 RAG, 3 MCP (base, calcul, web), 2 hybrides, 2 « je ne sais pas » (dont un hors sujet), 1 injection. Le rapport est écrit dans `reports/eval_report.md`.
+`python scripts/eval.py` pose 15 questions à l'agent et vérifie la route, les outils appelés et le contenu de la réponse (mots-clés). La suite couvre 3 cas RAG, 3 appels MCP, 5 cas hybrides, un refus SQL, 2 questions sans réponse, et une injection. Le rapport est écrit dans `reports/eval_report.md`.
 
 Historique mesuré, pour information :
 - **Avant correction** : 6 lancements, entre 8 et 9/10. Le cas HYB-2 (coût mensuel d'un client) échouait à chaque fois et HYB-1 (plan Pro × 20 × 12) 2 fois sur 6.
