@@ -19,9 +19,15 @@ SIMILARITY_THRESHOLD = float(os.environ.get("SIMILARITY_THRESHOLD", "0.50"))
 
 
 def get_client() -> OpenAI:
+    api_token = os.environ.get("CF_API_TOKEN")
+    account_id = os.environ.get("CF_ACCOUNT_ID")
+    if not api_token or not account_id:
+        raise RuntimeError(
+            "CF_API_TOKEN et CF_ACCOUNT_ID doivent être définis dans le fichier .env."
+        )
     return OpenAI(
-        api_key=os.environ["CF_API_TOKEN"],
-        base_url=f"https://api.cloudflare.com/client/v4/accounts/{os.environ['CF_ACCOUNT_ID']}/ai/v1",
+        api_key=api_token,
+        base_url=f"https://api.cloudflare.com/client/v4/accounts/{account_id}/ai/v1",
     )
 DB_PATH = DATA_DIR / "company.db"
 
