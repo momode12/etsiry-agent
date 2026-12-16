@@ -52,11 +52,6 @@
       var label = c.tool + (c.status === "duplicate" ? " (doublon)" : ok ? "" : " (" + c.status + ")");
       meta.appendChild(el("span", "chip" + (ok ? "" : " bad"), label));
     });
-    if (data.injections_removed > 0) {
-      var n = data.injections_removed;
-      meta.appendChild(el("span", "chip warn",
-        n + (n > 1 ? " lignes suspectes supprimées" : " ligne suspecte supprimée")));
-    }
     meta.appendChild(el("span", "", (data.duration_ms / 1000).toFixed(1) + " s"));
     wrap.appendChild(meta);
   }
